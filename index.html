@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Római Sas - Mesterkurzus</title>
+    <style>
+        :root { --romai-voros: #8b0000; --arany: #d4af37; --papirusz: #f4e7d3; }
+        body { font-family: 'Georgia', serif; background-color: #2c1a1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .game-card { background: var(--papirusz); width: 90%; max-width: 700px; padding: 40px; border-radius: 10px; border: 8px double var(--arany); box-shadow: 0 0 50px rgba(0,0,0,0.5); position: relative; }
+        h1, h2 { color: var(--romai-voros); text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+        .level-nav { display: flex; justify-content: space-around; margin-bottom: 20px; }
+        .level-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--romai-voros); display: flex; justify-content: center; align-items: center; font-weight: bold; background: white; opacity: 0.3; }
+        .level-dot.active { opacity: 1; background: var(--arany); border-color: var(--romai-voros); }
+        .question-box { margin-top: 20px; min-height: 250px; }
+        .question-text { font-size: 1.3em; margin-bottom: 25px; font-weight: bold; text-align: center; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        button { padding: 15px; border: 2px solid var(--romai-voros); border-radius: 5px; background: white; cursor: pointer; transition: 0.3s; font-size: 1em; font-family: inherit; }
+        button:hover { background: var(--romai-voros); color: white; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .feedback { text-align: center; margin-top: 20px; font-weight: bold; min-height: 24px; font-size: 1.1em; }
+        .stats { font-size: 0.9em; text-align: right; color: #666; }
+        .help-box { background: #fff3cd; border: 1px solid #ffeeba; padding: 10px; margin-top: 15px; border-radius: 5px; display: none; font-style: italic; }
+        .overlay { text-align: center; }
+        .btn-main { background: var(--romai-voros); color: white; padding: 15px 30px; font-size: 1.2em; border: none; border-radius: 5px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="game-card">
+    <div class="level-nav">
+        <div id="dot1" class="level-dot active">I</div>
+        <div id="dot2" class="level-dot">II</div>
+        <div id="dot3" class="level-dot">III</div>
+    </div>
+    
+    <div id="game-content">
+        <h1>Üdvözöllek, ifjú polgár!</h1>
+        <p style="text-align:center">Róma alapításának történetét kell elsajátítanod. Három szinten kell bizonyítanod. Csak a tökéletes tudás repít a következő szintre!</p>
+        <div style="text-align:center"><button class="btn-main" onclick="startGame()">A játék kezdete</button></div>
+    </div>
+</div>
+
+<script>
+    const levels = [
+        {
+            name: "LÉGIÓS SZINT (Alapok)",
+            help: "Tipp: Romulus és Remus a monda hősei, Kr.e. 753-ban kezdődött minden!",
+            questions: [
+                { q: "Melyik évben alapították a monda szerint Rómát?", a: ["Kr.e. 510", "Kr.e. 753", "Kr.u. 476"], c: 1 },
+                { q: "Ki volt a város első királya?", a: ["Numitor", "Remus", "Romulus"], c: 2 },
+                { q: "Melyik állat nevelte fel az alapító ikreket?", a: ["Medve", "Farkas", "Oroszlán"], c: 1 },
+                { q: "Melyik folyó partján fekszik Róma?", a: ["Pó", "Nílus", "Tiberis"], c: 2 },
+                { q: "Hány dombra épült az ókori Róma?", a: ["Öt", "Hét", "Tíz"], c: 1 },
+                { q: "Ki volt az ikrek apja a monda szerint?", a: ["Mars", "Jupiter", "Neptunusz"], c: 0 },
+                { q: "Hogy hívják a 'csizma' alakú félszigetet?", a: ["Balkán", "Itália", "Ibéria"], c: 1 },
+                { q: "Mi volt Róma első államformája?", a: ["Köztársaság", "Királyság", "Császárság"], c: 1 }
+            ]
+        },
+        {
+            name: "CENTURIO SZINT (Középhaladó)",
+            help: "Tipp: A patríciusok a gazdagok, a plebejusok a nép. A köztársaság Kr.e. 510-ben kezdődött.",
+            questions: [
+                { q: "Hogy hívták a római társadalom gazdag rétegét?", a: ["Plebejusok", "Patríciusok", "Rabszolgák"], c: 1 },
+                { q: "Mi volt a rabszolgák neve az ókori Rómában?", a: ["Szabadok", "Beszélő szerszámok", "Kliensek"], c: 1 },
+                { q: "Melyik hegység védi északról Itáliát?", a: ["Kárpátok", "Alpok", "Appenninek"], c: 1 },
+                { q: "Melyik évben lett Róma köztársaság?", a: ["Kr.e. 753", "Kr.e. 510", "Kr.e. 27"], c: 1 },
+                { q: "Kikből állt a köznép Rómában?", a: ["Plebejusok", "Szenátorok", "Lovagok"], c: 0 },
+                { q: "Melyik monda kapcsolódik a városhoz?", "a": ["Aeneas és Dido", "Romulus és Remus", "Achilles bosszúja"], c: 1 },
+                { q: "Mi volt a plebejusok fő foglalkozása?", a: ["Hadi vezetés", "Ipar és földművelés", "Csak a szórakozás"], c: 1 },
+                { q: "Ki gyakorolta a hatalmat a király után a királyság korában?", a: ["A népgyűlés", "A vének tanácsa (szenátus)", "A rabszolgák"], c: 1 }
+            ]
+        },
+        {
+            name: "SZENÁTOR SZINT (Mester)",
+            help: "Tipp: A történelmi valóság szerint pásztorok alapították a várost a gázlónál!",
+            questions: [
+                { q: "Mi a történelmi valóság a város alapításáról?", a: ["Mars isten építette", "Latin és szabin pásztorok szövetsége", "Görög hódítás"], c: 1 },
+                { q: "Miért volt kedvező a helyszín a kereskedelemnek?", a: ["Aranybányák miatt", "A Tiberis gázlója miatt", "A tengerpart közelsége miatt"], c: 1 },
+                { q: "Melyik esemény zárta le a Királyság korát?", a: ["A város leégése", "Az utolsó király elűzése", "Caesar halála"], c: 1 },
+                { q: "A monda szerint hol találták meg az ikreket?", a: ["A tengerparton", "A dombtetőn", "A folyóparti fügefánál"], c: 2 },
+                { q: "Melyik évben bukott el a Nyugat-Római Birodalom?", a: ["Kr.u. 476", "Kr.e. 27", "Kr.u. 1000"], c: 0 },
+                { q: "Hogy hívták az utolsó római királyt?", a: ["Tarquinius Superbus", "Numa Pompilius", "Romulus"], c: 0 },
+                { q: "Melyik tenger határolja keletről Itáliát?", a: ["Földközi-tenger", "Adriai-tenger", "Fekete-tenger"], c: 1 },
+                { q: "Mi a 'Patrícius' szó eredeti jelentése?", a: ["Harcos", "Atyák leszármazottja", "Városlakó"], c: 1 }
+            ]
+        }
+    ];
+
+    let currentLevelIndex = 0;
+    let currentQuestionIndex = 0;
+    let mistakes = 0;
+    let levelAttempts = 0;
+
+    function startGame() {
+        currentLevelIndex = 0;
+        levelAttempts = 0;
+        loadLevel();
+    }
+
+    function loadLevel() {
+        currentQuestionIndex = 0;
+        mistakes = 0;
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const level = levels[currentLevelIndex];
+        const q = level.questions[currentQuestionIndex];
+        
+        // Frissítjük a pöttyöket
+        document.querySelectorAll('.level-dot').forEach((d, i) => {
+            d.className = i <= currentLevelIndex ? 'level-dot active' : 'level-dot';
+        });
+
+        const html = `
+            <h2>${level.name}</h2>
+            <div class="stats">Kérdés: ${currentQuestionIndex + 1} / 8 | Hibák: ${mistakes}</div>
+            <div class="question-box">
+                <div class="question-text">${q.q}</div>
+                <div class="options-grid">
+                    ${q.a.map((opt, i) => `<button onclick="checkAnswer(${i})">${opt}</button>`).join('')}
+                </div>
+                <div id="feedback" class="feedback"></div>
+                <div id="help" class="help-box">${level.help}</div>
+            </div>
+        `;
+        document.getElementById('game-content').innerHTML = html;
+        
+        if(levelAttempts >= 2) {
+            document.getElementById('help').style.display = 'block';
+        }
+    }
+
+    function checkAnswer(idx) {
+        const correct = levels[currentLevelIndex].questions[currentQuestionIndex].c;
+        const feedback = document.getElementById('feedback');
+        const buttons = document.querySelectorAll('.options-grid button');
+        
+        buttons.forEach(b => b.disabled = true);
+
+        if(idx === correct) {
+            feedback.innerHTML = "✅ Kiváló válasz!";
+            feedback.style.color = "green";
+        } else {
+            feedback.innerHTML = "❌ Sajnos téves...";
+            feedback.style.color = "red";
+            mistakes++;
+        }
+
+        setTimeout(() => {
+            currentQuestionIndex++;
+            if(currentQuestionIndex < 8) {
+                renderQuestion();
+            } else {
+                evaluateLevel();
+            }
+        }, 1200);
+    }
+
+    function evaluateLevel() {
+        let html = "";
+        if(mistakes === 0) {
+            if(currentLevelIndex < 2) {
+                html = `
+                    <div class="overlay">
+                        <h2>Diadalmas siker! 🏆</h2>
+                        <p>Gratulálok, ifjú légiós! Hibátlanul teljesítetted a szintet. A tudásod olyan szilárd, mint a római utak.</p>
+                        <button class="btn-main" onclick="nextLevel()">Tovább a következő szintre</button>
+                    </div>
+                `;
+            } else {
+                html = `
+                    <div class="overlay">
+                        <h2>Dicsőség Róma Urának! 🏛️👑</h2>
+                        <p>Minden vizsgát kiálltál. Te vagy a legbölcsebb Szenátor! A város hálás neked a tudásodért.</p>
+                        <button class="btn-main" onclick="location.reload()">Újrakezdés</button>
+                    </div>
+                `;
+            }
+        } else {
+            levelAttempts++;
+            html = `
+                <div class="overlay">
+                    <h2>Még nem vagy kész a vizsgára...</h2>
+                    <p>Sajnos volt benne hiba (${mistakes} db). Rómában csak a tökéletesség elfogadható! Ne csüggedj, a gyakorlás teszi a mestert.</p>
+                    <button class="btn-main" onclick="loadLevel()">Szint újrakezdése</button>
+                </div>
+            `;
+        }
+        document.getElementById('game-content').innerHTML = html;
+    }
+
+    function nextLevel() {
+        currentLevelIndex++;
+        levelAttempts = 0;
+        loadLevel();
+    }
+</script>
+
+</body>
+</html>
